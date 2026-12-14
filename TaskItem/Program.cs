@@ -72,6 +72,22 @@ app.MapPatch("/tasks/{id:int}/complete", async (int id, TaskDbContext db) =>
     return Results.Ok(task);
 });
 
+app.MapPatch("/tasks/{id:int}/reopen", async (int id, TaskDbContext db) =>
+{
+    TaskItem? task = await  db.Tasks.FindAsync(id);
+
+    if (task is null)
+    {
+        return Results.NotFound();
+    }
+
+    task.IsCompleted = false;
+    await db.SaveChangesAsync();
+
+    return Results.Ok(task);
+    
+});
+
 app.MapDelete("/tasks/{id:int}", async (int id, TaskDbContext db) =>
 {
     int deletedCount = await db.Tasks

@@ -107,6 +107,34 @@ public async Task DisposeAsync()
     }
 
     [Fact]
+    public async Task ReopenTask_MarksTaskAsIncomplete()
+    {
+        using var created =  await _client.PostAsJsonAsync(
+            "/tasks", new { title = "Проверить повторное открытие" });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var  location = created.Headers.Location;
+        Assert.NotNull(location);
+
+        using var completed = await _client.PatchAsync(
+            $"{location}/complete", content: null);
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+
+        var before = await _client.GetFromJsonAsync<TaskItem>(location);
+        Assert.NotNull(before);
+        Assert.True(before.IsCompleted);
+
+        using var reopened = await _client.PatchAsync(
+        $"{location}/reopen", content: null);
+        Assert.Equal(HttpStatusCode.OK, reopened.StatusCode);
+
+        var after = await _client.GetFromJsonAsync<TaskItem>(location);
+        Assert.NotNull(after);
+        Assert.False(after.IsCompleted);
+    }
+
+    [Fact]
     public async Task DeleteTask_RemovesTask()
     {
         using var created = await _client.PostAsJsonAsync(
